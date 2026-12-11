@@ -16,21 +16,22 @@ Aplicação web completa construída com **TanStack Start (React 19 + TypeScript
   - Bucket privado `media-images` com URLs assinadas temporárias geradas apenas no servidor.
   - Middlewares globais `csrfMiddleware` e `attachSupabaseAuth` registrados em `src/start.ts`.
 
-## Configuração Local
+## Configuração com Lovable Cloud (Supabase Integrado)
 
-1. Copie `.env.example` para `.env` e preencha suas credenciais reais do Supabase e `MANAGER_EMAILS`:
+Este projeto já está preparado para o **Lovable Cloud** (Supabase nativo do Lovable) rodando em **TanStack Start + Cloudflare Workers**:
+
+1. No editor do **Lovable**, ative o **Lovable Cloud** — as variáveis `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` são provisionadas e injetadas automaticamente.
+2. Solicite ao Lovable que aplique o schema descrito em [`docs/database-schema.sql`](docs/database-schema.sql) (6 tabelas com RLS fechado, trigger `pg_advisory_xact_lock`, RPC `book_appointment` restrita a `service_role` e bucket privado `media-images`).
+3. Em **Secrets** no Lovable, adicione `MANAGER_EMAILS` com o(s) e-mail(s) do(s) gestor(es) autorizado(s) para o `/painel`.
+
+### Execução Local (opcional)
+
+1. Copie `.env.example` para `.env` com as variáveis do ambiente de desenvolvimento.
+2. Instale as dependências e inicie o servidor:
 
 ```bash
-cp .env.example .env
-```
-
-2. Aplique o schema SQL em `docs/database-schema.sql` no seu projeto Supabase (SQL Editor ou Lovable Cloud).
-
-3. Instale as dependências e inicie o servidor de desenvolvimento:
-
-```bash
-npm install
-npm run dev
+bun install
+bun run dev
 ```
 
 ## Validação e Build

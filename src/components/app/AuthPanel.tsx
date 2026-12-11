@@ -29,7 +29,9 @@ export function AuthPanel({
   const handleOAuth = async (provider: "google" | "azure" | "apple") => {
     const client = getSupabaseClient();
     if (!client) {
-      setErrorMsg("Configure as variáveis do Supabase no arquivo .env para ativar a autenticação.");
+      setErrorMsg(
+        "Ative o Lovable Cloud (Supabase integrado) no editor do Lovable para habilitar a autenticação.",
+      );
       return;
     }
     setErrorMsg(null);
@@ -53,7 +55,9 @@ export function AuthPanel({
     event.preventDefault();
     const client = getSupabaseClient();
     if (!client) {
-      setErrorMsg("Configure VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY no .env.");
+      setErrorMsg(
+        "Ative o Lovable Cloud no editor do Lovable (VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY).",
+      );
       return;
     }
 
@@ -134,10 +138,10 @@ export function AuthPanel({
         >
           <ShieldAlert size={18} className="mt-0.5 shrink-0" style={{ color: "var(--bronze)" }} />
           <div>
-            <strong className="font-display">Supabase ainda não conectado.</strong> Preencha{" "}
-            <code>VITE_SUPABASE_URL</code>, <code>VITE_SUPABASE_ANON_KEY</code> e{" "}
-            <code>SUPABASE_SERVICE_ROLE_KEY</code> no arquivo <code>.env</code> (baseado em{" "}
-            <code>.env.example</code>) para habilitar a autenticação e persistência reais.
+            <strong className="font-display">Lovable Cloud ainda não ativado.</strong> Ative o
+            Lovable Cloud (Supabase integrado) no editor do Lovable — as variáveis{" "}
+            <code>VITE_SUPABASE_URL</code>, <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> e{" "}
+            <code>SUPABASE_SERVICE_ROLE_KEY</code> são conectadas automaticamente.
           </div>
         </div>
       ) : null}

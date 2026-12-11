@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   detectImageMimeFromMagicBytes,
+  isSupabaseServerConfigured,
   isVerifiedManagerUser,
   parseManagerEmails,
+  resolveServerSupabaseEnv,
   sanitizeSiteDataForVisitor,
   type MinimalAuthUser,
 } from "@/lib/supabase.server";
+import { runWithRuntimeEnv } from "@/lib/runtime-env.server";
 import { DEFAULT_SETTINGS, type SiteData } from "@/lib/types";
 
 describe("Segurança — Autorização de gestor (isVerifiedManagerUser)", () => {
@@ -202,5 +205,39 @@ describe("Segurança — Validação de assinatura binária de imagem", () => {
     expect(detectImageMimeFromMagicBytes(jpg)).toBe("image/jpeg");
     expect(detectImageMimeFromMagicBytes(webp)).toBe("image/webp");
     expect(detectImageMimeFromMagicBytes(fakeSvg)).toBeNull();
+  });
+});
+
+describe("Lovable Cloud — Resolução de variáveis no runtime Cloudflare Workers", () => {
+  it("lê SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY e MANAGER_EMAILS do binding env do Worker", () => {
+    const resolved = runWithRuntimeEnv(
+      {
+        SUPABASE_URL: "https://projeto-lovable.supabase.co",
+        SUPABASE_SERVICE_ROLE_KEY: "srv_lovable_runtime_key",
+        MANAGER_EMAILS: "gestor@clinica.org",
+      },
+      () => ({
+        env: resolveServerSupabaseEnv(),
+        configured: isSupabaseServerConfigured(),
+      }),
+    );
+
+    expect(resolved.configured).toBe(true);
+    expect(resolved.env.url).toBe("https://projeto-lovable.supabase.co");
+    expect(resolved.env.serviceKey).toBe("srv_lovable_runtime_key");
+    expect(resolved.env.managerEmailsRaw).toBe("gestor@clinica.org");
+  });
+
+  it("também aceita VITE_SUPABASE_PROJECT_ID e SUPABASE_SECRET_KEY do Lovable Cloud", () => {
+    const resolved = runWithRuntimeEnv(
+      {
+        VITE_SUPABASE_PROJECT_ID: "abc123lovable",
+        SUPABASE_SECRET_KEY: "sb_secret_lovable_key",
+      },
+      () => resolveServerSupabaseEnv(),
+    );
+
+    expect(resolved.url).toBe("https://abc123lovable.supabase.co");
+    expect(resolved.serviceKey).toBe("sb_secret_lovable_key");
   });
 });

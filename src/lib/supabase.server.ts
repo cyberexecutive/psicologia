@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { getRuntimeEnv } from "./runtime-env.server";
 import {
   DEFAULT_SETTINGS,
   EMPTY_SITE_DATA,
@@ -173,15 +174,29 @@ const MIME_TO_EXT: Record<(typeof ALLOWED_IMAGE_MIME_TYPES)[number], string> = {
 };
 
 let adminClient: SupabaseClient | null = null;
+let adminSignature = "";
 
-function getServerEnv() {
-  const url = process.env["SUPABASE_URL"] || process.env["VITE_SUPABASE_URL"] || "";
-  const serviceKey = process.env["SUPABASE_SERVICE_ROLE_KEY"] || "";
-  return { url, serviceKey };
+export function resolveServerSupabaseEnv(): {
+  url: string;
+  serviceKey: string;
+  managerEmailsRaw: string;
+} {
+  const directUrl = getRuntimeEnv("SUPABASE_URL") || getRuntimeEnv("VITE_SUPABASE_URL");
+  const projectId =
+    getRuntimeEnv("SUPABASE_PROJECT_ID") || getRuntimeEnv("VITE_SUPABASE_PROJECT_ID");
+  const url = directUrl || (projectId ? `https://${projectId}.supabase.co` : "");
+
+  // Lovable Cloud / Supabase server secret keys (never prefixed with VITE_)
+  const serviceKey =
+    getRuntimeEnv("SUPABASE_SERVICE_ROLE_KEY") || getRuntimeEnv("SUPABASE_SECRET_KEY");
+
+  const managerEmailsRaw = getRuntimeEnv("MANAGER_EMAILS") || getRuntimeEnv("ADMIN_EMAILS");
+
+  return { url, serviceKey, managerEmailsRaw };
 }
 
 export function isSupabaseServerConfigured(): boolean {
-  const { url, serviceKey } = getServerEnv();
+  const { url, serviceKey } = resolveServerSupabaseEnv();
   return Boolean(
     url && serviceKey && !url.includes("SEU-PROJETO") && !serviceKey.includes("SUA_CHAVE"),
   );
@@ -190,17 +205,19 @@ export function isSupabaseServerConfigured(): boolean {
 export function getSupabaseAdmin(): SupabaseClient {
   if (!isSupabaseServerConfigured()) {
     throw new Error(
-      "Supabase não configurado no servidor. Defina SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY no arquivo .env.",
+      "Lovable Cloud (Supabase) não conectado no servidor. Ative o Lovable Cloud no editor do Lovable ou defina SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY.",
     );
   }
-  if (!adminClient) {
-    const { url, serviceKey } = getServerEnv();
+  const { url, serviceKey } = resolveServerSupabaseEnv();
+  const signature = `${url}:${serviceKey.slice(0, 12)}`;
+  if (!adminClient || adminSignature !== signature) {
     adminClient = createClient(url, serviceKey, {
       auth: {
         persistSession: false,
         autoRefreshToken: false,
       },
     });
+    adminSignature = signature;
   }
   return adminClient;
 }
@@ -235,7 +252,8 @@ export async function checkIsManagerUser(userId: string | null | undefined): Pro
     const supabase = getSupabaseAdmin();
     const { data, error } = await supabase.auth.admin.getUserById(userId);
     if (error || !data.user) return false;
-    const allowList = parseManagerEmails(process.env["MANAGER_EMAILS"]);
+    const { managerEmailsRaw } = resolveServerSupabaseEnv();
+    const allowList = parseManagerEmails(managerEmailsRaw);
     return isVerifiedManagerUser(data.user as MinimalAuthUser, allowList);
   } catch {
     return false;
