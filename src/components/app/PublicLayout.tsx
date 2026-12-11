@@ -477,9 +477,13 @@ export function PublicLayout({ children, brandName = BRAND.name }: PublicLayoutP
 
           {BRAND.footerCredit ? (
             <div className="footer-right">
-              <span className="footer-credit-seal" aria-hidden="true">
-                CE
-              </span>
+              <img
+                src={brandAssets.footerSeal.publicPath}
+                alt={brandAssets.footerSeal.alt}
+                className="footer-credit-seal"
+                width={22}
+                height={22}
+              />
               <span>{BRAND.footerCredit}</span>
             </div>
           ) : null}

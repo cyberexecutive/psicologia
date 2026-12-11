@@ -717,17 +717,12 @@ img {
 }
 
 .footer-credit-seal {
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
   border-radius: 999px;
-  display: grid;
-  place-items: center;
-  background: linear-gradient(135deg, var(--bordeaux), var(--gold));
-  color: var(--crystal);
-  font-family: var(--font-display);
-  font-size: 0.56rem;
-  font-weight: 700;
+  object-fit: cover;
   flex-shrink: 0;
+  box-shadow: 0 2px 6px -2px oklch(0.289 0.032 45 / 0.28);
 }
 
 /* =============================================================================
