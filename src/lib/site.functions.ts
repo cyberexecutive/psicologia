@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { attachSupabaseAuth, requireSupabaseAuth } from "./middleware";
+import { optionalSupabaseAuth, requireSupabaseAuth } from "./middleware";
 import {
   bookAppointmentSchema,
   deleteRecordSchema,
@@ -13,7 +13,7 @@ import type { BookingResult, SessionRoleResult, SiteData } from "./types";
  * For unauthenticated or non-manager visitors, returns strictly sanitized public data.
  */
 export const getSiteData = createServerFn({ method: "GET" })
-  .middleware([attachSupabaseAuth])
+  .middleware([optionalSupabaseAuth])
   .handler(async ({ context }): Promise<SiteData> => {
     const { checkIsManagerUser, fetchRawSiteData } = await import("./supabase.server");
     const isManager = context.userId ? await checkIsManagerUser(context.userId) : false;
@@ -24,7 +24,7 @@ export const getSiteData = createServerFn({ method: "GET" })
  * Verifies the active session role strictly on the server via supabaseAdmin.
  */
 export const getSessionRole = createServerFn({ method: "GET" })
-  .middleware([attachSupabaseAuth])
+  .middleware([optionalSupabaseAuth])
   .handler(async ({ context }): Promise<SessionRoleResult> => {
     const { checkIsManagerUser, isSupabaseServerConfigured } = await import("./supabase.server");
     const configured = isSupabaseServerConfigured();

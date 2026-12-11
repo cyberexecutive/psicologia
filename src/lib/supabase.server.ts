@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { supabaseAdmin as lovableSupabaseAdmin } from "@/integrations/supabase/client.server";
 import { getRuntimeEnv } from "./runtime-env.server";
 import {
   DEFAULT_SETTINGS,
@@ -202,16 +203,50 @@ export function isSupabaseServerConfigured(): boolean {
   );
 }
 
+function isNewSupabaseApiKey(value: string): boolean {
+  return value.startsWith("sb_publishable_") || value.startsWith("sb_secret_");
+}
+
+function createOpaqueKeyAwareFetch(supabaseKey: string): typeof fetch {
+  return (input, init) => {
+    const headers = new Headers(
+      typeof Request !== "undefined" && input instanceof Request ? input.headers : undefined,
+    );
+    if (init?.headers) {
+      new Headers(init.headers).forEach((value, key) => headers.set(key, value));
+    }
+    if (
+      isNewSupabaseApiKey(supabaseKey) &&
+      headers.get("Authorization") === `Bearer ${supabaseKey}`
+    ) {
+      headers.delete("Authorization");
+    }
+    headers.set("apikey", supabaseKey);
+    return fetch(input, { ...init, headers });
+  };
+}
+
 export function getSupabaseAdmin(): SupabaseClient {
   if (!isSupabaseServerConfigured()) {
     throw new Error(
       "Lovable Cloud (Supabase) não conectado no servidor. Ative o Lovable Cloud no editor do Lovable ou defina SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY.",
     );
   }
+  // Prefer Lovable Cloud's official generated supabaseAdmin when process.env is populated
+  if (
+    typeof process !== "undefined" &&
+    process.env["SUPABASE_URL"] &&
+    process.env["SUPABASE_SERVICE_ROLE_KEY"]
+  ) {
+    return lovableSupabaseAdmin as unknown as SupabaseClient;
+  }
   const { url, serviceKey } = resolveServerSupabaseEnv();
   const signature = `${url}:${serviceKey.slice(0, 12)}`;
   if (!adminClient || adminSignature !== signature) {
     adminClient = createClient(url, serviceKey, {
+      global: {
+        fetch: createOpaqueKeyAwareFetch(serviceKey),
+      },
       auth: {
         persistSession: false,
         autoRefreshToken: false,

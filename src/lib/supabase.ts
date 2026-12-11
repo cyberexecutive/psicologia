@@ -1,4 +1,6 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { supabase as lovableSupabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
 
 function readClientEnv(key: string): string {
   if (typeof import.meta === "undefined" || !import.meta.env) return "";
@@ -6,45 +8,21 @@ function readClientEnv(key: string): string {
   return typeof val === "string" ? val.trim() : "";
 }
 
-function resolveClientSupabaseConfig(): { url: string; publishableKey: string } {
-  const directUrl = readClientEnv("VITE_SUPABASE_URL");
-  const projectId = readClientEnv("VITE_SUPABASE_PROJECT_ID");
-  const url = directUrl || (projectId ? `https://${projectId}.supabase.co` : "");
-
-  // Lovable Cloud injects VITE_SUPABASE_PUBLISHABLE_KEY; fallback to VITE_SUPABASE_ANON_KEY.
-  const publishableKey =
-    readClientEnv("VITE_SUPABASE_PUBLISHABLE_KEY") || readClientEnv("VITE_SUPABASE_ANON_KEY");
-
-  return { url, publishableKey };
-}
-
-let cachedClient: SupabaseClient | null = null;
-let cachedKey = "";
-
 export function isSupabaseClientConfigured(): boolean {
-  const { url, publishableKey } = resolveClientSupabaseConfig();
-  return Boolean(
-    url && publishableKey && !url.includes("SEU-PROJETO") && !publishableKey.includes("SUA_CHAVE"),
-  );
+  const url = readClientEnv("VITE_SUPABASE_URL");
+  const key =
+    readClientEnv("VITE_SUPABASE_PUBLISHABLE_KEY") || readClientEnv("VITE_SUPABASE_ANON_KEY");
+  return Boolean(url && key && !url.includes("SEU-PROJETO") && !key.includes("SUA_CHAVE"));
 }
 
-export function getSupabaseClient(): SupabaseClient | null {
+/**
+ * Returns Lovable Cloud's official generated Supabase client (with brokeredPreviewStorage
+ * and opaque sb_publishable_ API key handling).
+ */
+export function getSupabaseClient(): SupabaseClient<Database> | null {
   if (typeof window === "undefined") return null;
   if (!isSupabaseClientConfigured()) return null;
-
-  const { url, publishableKey } = resolveClientSupabaseConfig();
-  const signature = `${url}:${publishableKey.slice(0, 12)}`;
-  if (!cachedClient || cachedKey !== signature) {
-    cachedClient = createClient(url, publishableKey, {
-      auth: {
-        persistSession: true,
-        autoRefreshToken: true,
-        detectSessionInUrl: true,
-      },
-    });
-    cachedKey = signature;
-  }
-  return cachedClient;
+  return lovableSupabase;
 }
 
 export async function getClientAccessToken(): Promise<string | null> {

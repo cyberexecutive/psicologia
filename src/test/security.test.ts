@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   detectImageMimeFromMagicBytes,
   isSupabaseServerConfigured,
@@ -229,15 +229,21 @@ describe("Lovable Cloud — Resolução de variáveis no runtime Cloudflare Work
   });
 
   it("também aceita VITE_SUPABASE_PROJECT_ID e SUPABASE_SECRET_KEY do Lovable Cloud", () => {
-    const resolved = runWithRuntimeEnv(
-      {
-        VITE_SUPABASE_PROJECT_ID: "abc123lovable",
-        SUPABASE_SECRET_KEY: "sb_secret_lovable_key",
-      },
-      () => resolveServerSupabaseEnv(),
-    );
+    vi.stubEnv("SUPABASE_URL", "");
+    vi.stubEnv("VITE_SUPABASE_URL", "");
+    try {
+      const resolved = runWithRuntimeEnv(
+        {
+          VITE_SUPABASE_PROJECT_ID: "abc123lovable",
+          SUPABASE_SECRET_KEY: "sb_secret_lovable_key",
+        },
+        () => resolveServerSupabaseEnv(),
+      );
 
-    expect(resolved.url).toBe("https://abc123lovable.supabase.co");
-    expect(resolved.serviceKey).toBe("sb_secret_lovable_key");
+      expect(resolved.url).toBe("https://abc123lovable.supabase.co");
+      expect(resolved.serviceKey).toBe("sb_secret_lovable_key");
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

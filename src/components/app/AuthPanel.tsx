@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { KeyRound, Lock, Mail, ShieldAlert, UserPlus } from "lucide-react";
+import { lovable } from "@/integrations/lovable";
 import { getSupabaseClient, isSupabaseClientConfigured } from "@/lib/supabase";
 
 interface AuthPanelProps {
@@ -39,6 +40,16 @@ export function AuthPanel({
     setSubmitting(true);
     try {
       const redirectTo = `${window.location.origin}${redirectPath}`;
+      if (provider === "google" || provider === "apple") {
+        const result = await lovable.auth.signInWithOAuth(provider, {
+          redirect_uri: redirectTo,
+        });
+        if (result && "error" in result && result.error) {
+          setErrorMsg(result.error instanceof Error ? result.error.message : String(result.error));
+        }
+        return;
+      }
+
       const { error } = await client.auth.signInWithOAuth({
         provider,
         options: { redirectTo },
